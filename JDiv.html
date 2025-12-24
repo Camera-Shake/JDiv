@@ -1,184 +1,700 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <title>p5.js Sketch</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Belter - Kinetic Interface</title>
     <style>
-        body { margin: 0; padding: 0; }
-        canvas { display: block; }
-        .control-button {
-            position: absolute;
-            z-index: 10;
-            top: 20px;
-            padding: 10px 20px;
-            font-size: 16px;
-            cursor: pointer;
+        /* ========================================
+           CORE SYSTEM VARIABLES (AI-CONTROLLABLE)
+           ======================================== */
+        :root {
+            /* Dynamic variables controlled by the adaptive engine */
+            --primary-bg: #0a0a0a;
+            --primary-text: #ffffff;
+            --accent-color: #00ff88;
+            --saturation-filter: 1.0;
+            --animation-speed: 1.0;
+            --cognitive-complexity: 1.0;
+            --spacing-rhythm: 1.0;
+            --font-weight: 400;
+            --border-intensity: 0.3;
         }
-          </style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+            background: var(--primary-bg);
+            color: var(--primary-text);
+            overflow-x: hidden;
+            transition: all calc(0.8s * var(--animation-speed)) ease;
+            filter: saturate(var(--saturation-filter));
+        }
+
+        /* ========================================
+           COMPONENT LIBRARY - "LEGO BRICKS"
+           ======================================== */
+
+        .interface-container {
+            min-height: 100vh;
+            padding: calc(20px * var(--spacing-rhythm));
+            transition: all calc(0.6s * var(--animation-speed)) ease;
+        }
+
+        /* Header Component */
+        .header-component {
+            margin-bottom: calc(60px * var(--spacing-rhythm));
+            opacity: 0;
+            animation: fadeSlideIn calc(1.2s * var(--animation-speed)) ease forwards;
+        }
+
+        .header-title {
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: var(--font-weight);
+            line-height: 1.2;
+            margin-bottom: calc(20px * var(--spacing-rhythm));
+            background: linear-gradient(135deg, var(--primary-text), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, var(--border-intensity));
+            border-radius: 20px;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            margin-top: 10px;
+        }
+
+        /* Content Card Component */
+        .content-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, var(--border-intensity));
+            border-radius: 12px;
+            padding: calc(30px * var(--spacing-rhythm));
+            margin-bottom: calc(30px * var(--spacing-rhythm));
+            opacity: 0;
+            animation: fadeSlideIn calc(1.0s * var(--animation-speed)) ease forwards;
+            animation-delay: calc(0.3s * var(--animation-speed));
+            transition: all 0.3s ease;
+        }
+
+        .content-card:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+        }
+
+        .card-content {
+            line-height: 1.8;
+            font-size: 1.05rem;
+            opacity: 0.9;
+        }
+
+        /* Grid System (for Visionary mode) */
+        .masonry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: calc(20px * var(--spacing-rhythm));
+            opacity: 0;
+            animation: fadeSlideIn calc(1.0s * var(--animation-speed)) ease forwards;
+            animation-delay: calc(0.5s * var(--animation-speed));
+        }
+
+        /* Single Column (for Burnout mode) */
+        .single-column {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        /* Text Styles */
+        .serif-text {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 1.25rem;
+            line-height: 2.0;
+        }
+
+        .sans-text {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        /* Interactive Elements */
+        .help-orb {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.4);
+            transition: all 0.3s ease;
+            font-weight: 600;
+            color: #0a0a0a;
+        }
+
+        .help-orb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px rgba(0, 255, 136, 0.6);
+        }
+
+        /* Diagnostic Panel */
+        .diagnostic-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 0.75rem;
+            font-family: 'Courier New', monospace;
+            max-width: 300px;
+            z-index: 1000;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .diagnostic-panel:hover {
+            opacity: 1;
+        }
+
+        .diagnostic-panel h4 {
+            margin-bottom: 10px;
+            color: var(--accent-color);
+            font-size: 0.85rem;
+        }
+
+        .diagnostic-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .diagnostic-label {
+            opacity: 0.7;
+        }
+
+        .diagnostic-value {
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        /* Animations */
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .pulsing {
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Mode-specific overrides */
+        .mode-burnout {
+            --primary-bg: #f5f1e8;
+            --primary-text: #2a2a2a;
+            --accent-color: #8b7355;
+            --saturation-filter: 0.8;
+            --animation-speed: 1.5;
+            --spacing-rhythm: 1.4;
+            --font-weight: 400;
+        }
+
+        .mode-visionary {
+            --primary-bg: #000000;
+            --primary-text: #ffffff;
+            --accent-color: #00ffff;
+            --saturation-filter: 1.3;
+            --animation-speed: 0.6;
+            --spacing-rhythm: 0.9;
+            --font-weight: 600;
+            --border-intensity: 0.6;
+        }
+
+        .mode-visionary .content-card {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05));
+        }
+
+        /* Neon effects for Visionary mode */
+        .neon-accent {
+            text-shadow: 0 0 10px var(--accent-color), 0 0 20px var(--accent-color);
+        }
+
+        .challenge-box {
+            border-left: 4px solid var(--accent-color);
+            padding-left: 20px;
+            margin: 20px 0;
+            font-style: italic;
+        }
+
+        /* List styling */
+        .styled-list {
+            list-style: none;
+            counter-reset: item;
+        }
+
+        .styled-list li {
+            counter-increment: item;
+            margin: 15px 0;
+            padding-left: 30px;
+            position: relative;
+        }
+
+        .styled-list li::before {
+            content: counter(item) ".";
+            position: absolute;
+            left: 0;
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+    </style>
 </head>
 <body>
+    <!-- Diagnostic Panel (Shows AI Decision-Making) -->
+    <div class="diagnostic-panel" id="diagnosticPanel">
+        <h4>⚡ SYSTEM DIAGNOSTICS</h4>
+        <div class="diagnostic-row">
+            <span class="diagnostic-label">Mode:</span>
+            <span class="diagnostic-value" id="diagMode">ANALYZING</span>
+        </div>
+        <div class="diagnostic-row">
+            <span class="diagnostic-label">Cognitive Load:</span>
+            <span class="diagnostic-value" id="diagLoad">0.0</span>
+        </div>
+        <div class="diagnostic-row">
+            <span class="diagnostic-label">Click Rate:</span>
+            <span class="diagnostic-value" id="diagClicks">0/min</span>
+        </div>
+        <div class="diagnostic-row">
+            <span class="diagnostic-label">Dwell Time:</span>
+            <span class="diagnostic-value" id="diagDwell">0s</span>
+        </div>
+        <div class="diagnostic-row">
+            <span class="diagnostic-label">DC Offset:</span>
+            <span class="diagnostic-value" id="diagDC">NEUTRAL</span>
+        </div>
+        <div class="diagnostic-row">
+            <span class="diagnostic-label">Draft Selected:</span>
+            <span class="diagnostic-value" id="diagDraft">—</span>
+        </div>
+    </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.1/p5.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.1/addons/p5.sound.min.js"></script>
+    <!-- Help Orb -->
+    <div class="help-orb" id="helpOrb" title="Need help? Click for simplified view">?</div>
+
+    <!-- Main Interface Container (Morphs based on user state) -->
+    <div class="interface-container" id="mainInterface">
+        <!-- Content injected by the Adaptive Engine -->
+    </div>
+
     <script>
-        
-let audio;
-let WW, WH;
-let fft;
-let lookup = [];
+        /* ========================================
+           PROJECT BELTER - ADAPTIVE ENGINE
+           The "Solitude Simulation" Core
+           ======================================== */
 
-let segmentWidths =300;
-let res = 100;
-let numSegments = 60;
-let segmentSpacing = 8;
-let specHistory = new Array(numSegments);
-let spectrumOffset = 0;
-let delay = 3;
-let delayToggle = false;
-let doFlash = 255;
+        class AdaptiveEngine {
+            constructor() {
+                // User state tracking
+                this.clickHistory = [];
+                this.scrollHistory = [];
+                this.dwellTime = 0;
+                this.visitTime = this.getVisitContext();
+                this.cognitiveLoad = 0.5; // 0-1 scale
+                this.currentMode = 'analyzing';
 
-function mousePressed(){
-	doFlash = true;
-	delayToggle = !delayToggle;
-}
-	    
-function preload(){
-    audio = loadSound('https://raw.githubusercontent.com/Camera-Shake/delf2/main/sols.mp3');
-}
+                // Global context
+                this.dcOffset = 'neutral'; // 'crisis', 'neutral', 'celebrating'
 
-function setup() {
-	createCanvas(windowWidth, windowHeight);
-	[WW, WH] = [windowWidth, windowHeight];
-	fft = new p5.FFT();
-	audio.play();
-	noiseDetail(3,2);
-    strokeCap(ROUND);
-    initHistory();
-    initLookup();
-    background(0);
-}
+                // Draft system
+                this.drafts = [];
+                this.selectedDraft = null;
 
-function initLookup(){
-    let e = 1.1918;
-    for(let i = 0; i < res; i=i+1){
-        let x = (i - res/4) * 0.35;
-        lookup[i] = (1/sqrt(2*PI)) * pow(e, -0.5 * pow(x, 2)) * 80;
-    }
-}
+                // Initialize
+                this.init();
+            }
 
-function initHistory(){
-	for(let s = 0; s < specHistory.length; s++){
-		specHistory[s] = new Array(res);
-		
-		for(let x = 0; x < res; x++){
-			specHistory[s][x] = 0;
-		}
-	}
-}
+            init() {
+                this.startTracking();
+                this.simulateInSolitude();
+                this.updateDiagnostics();
 
+                // Update diagnostics every second
+                setInterval(() => this.updateDiagnostics(), 1000);
 
-function filterSpec(s){
-	let arr = [];
-	
-	// most of the spectrum doesn't have anything in it.
-	let clip = 700;
-	let sinWave = (sin((frameCount)/100 + spectrumOffset)+1)/2;
-	let offset = floor(map(sinWave, 0, 1, res, s.length-res-clip));
-	
-	for(let i = 0; i < res; i++){
-		s[i] = lookup[i] * s[i+offset]/40;
-		//* noise(i*11 + frameCount/50)*0.2;
-		
-		if(delayToggle){
-			s[i] *= (1+noise(frameCount/5)*0.3);
-		}
-		
-		arr.push(s[i]);
-	}
-	
-	s[0] = 0;
-	
-	return arr;
-}
+                // Re-evaluate every 5 seconds
+                setInterval(() => this.reevaluate(), 5000);
+            }
 
+            getVisitContext() {
+                const hour = new Date().getHours();
+                if (hour >= 22 || hour <= 4) return 'late_night';
+                if (hour >= 5 && hour <= 11) return 'morning';
+                if (hour >= 12 && hour <= 17) return 'afternoon';
+                return 'evening';
+            }
 
-function draw() {
-	spec = fft.analyze();
-	let arr = filterSpec(spec);
-	
-	if(doFlash){
-		fade = 0;
-		doFlash = false;
-		noStroke();
-		fill(255);
-		rect(0,0,WW, WH);
-	}
-	else{
-		fade++;
-		fade = min(fade, 255);
-		fill(0, fade);
-		rect(0, 0, WW, WH);
-	}
-	
-	noStroke();
-	
-	// Move all the arrays down by 1
-	if(delayToggle === false){
-		specHistory.unshift(arr);
-		specHistory.length = numSegments;
-	}
-	else if(frameCount % delay === 0){
-		specHistory.unshift(arr);
-		// spectrumOffset++;
-		specHistory.length = numSegments;
-	}
-	
-	translate(WW/2 - 100, WH/2 - (numSegments * segmentSpacing)/2 + 50);
-	
-	strokeWeight(2);
-	stroke(255);
+            startTracking() {
+                let clickCount = 0;
+                let startTime = Date.now();
 
-	for(let i = 0; i < specHistory.length; i=i+1){
-		push();
-		translate(0, i * segmentSpacing);
-		drawLine(specHistory[i]);
-		pop();
-	}
-}
+                // Track clicks
+                document.addEventListener('click', (e) => {
+                    this.clickHistory.push(Date.now());
+                    clickCount++;
 
-function drawLine(spec){
-	fill(0,fade);
-	stroke(255);
-	beginShape();
-	let x1, y1;
-	let x0, y0;
-	for(let i = 0; i < spec.length/2; i++){	
-		x0 = map(i, 0, spec.length/2, 0, segmentWidths);
-		y0 = map(spec[i], 0, 100, 0, -50);
-		x1 = map(i+1, 0, spec.length/2, 0, segmentWidths);
-		y1 = map(spec[i+1], 0, 100, 0, -50);
-		
-		vertex(x0,y0);
-		vertex(x1, y1);
-	}
-	
-	// start
-	line(-1, 0, 0-80, 1);
-	
-	// end
-	line(x1+1, 0, x1+80, 1);
-	
-	endShape();
-}
+                    // Keep only last 60 seconds of clicks
+                    const now = Date.now();
+                    this.clickHistory = this.clickHistory.filter(t => now - t < 60000);
 
+                    this.calculateCognitiveLoad();
+                });
 
-function windowResized() {
-    resizeCanvas(windowWidth, windowHeight);
-}
+                // Track scroll behavior
+                document.addEventListener('scroll', (e) => {
+                    this.scrollHistory.push({
+                        time: Date.now(),
+                        position: window.scrollY
+                    });
 
-     
-  
+                    // Keep only last 30 seconds
+                    const now = Date.now();
+                    this.scrollHistory = this.scrollHistory.filter(s => now - s.time < 30000);
+                });
+
+                // Track dwell time
+                setInterval(() => {
+                    this.dwellTime++;
+                }, 1000);
+
+                // Help orb interaction
+                document.getElementById('helpOrb').addEventListener('click', () => {
+                    this.forceBurnoutMode();
+                });
+            }
+
+            calculateCognitiveLoad() {
+                // Cognitive load algorithm
+                const clickRate = this.clickHistory.length / 60; // clicks per minute
+                const isLateNight = this.visitTime === 'late_night';
+                const rapidClicking = clickRate > 5;
+
+                let load = 0.5; // baseline
+
+                if (rapidClicking) load += 0.3;
+                if (isLateNight) load += 0.2;
+                if (this.dwellTime < 10) load += 0.1;
+
+                // Slow scrolling indicates contemplation
+                if (this.scrollHistory.length > 0 && this.scrollHistory.length < 3) {
+                    load -= 0.2;
+                }
+
+                this.cognitiveLoad = Math.max(0, Math.min(1, load));
+            }
+
+            simulateInSolitude() {
+                console.log("🧠 ENTERING SOLITUDE: Simulating three interface realities...");
+
+                // Draft 1: Standard Layout
+                this.drafts.push({
+                    name: "Standard",
+                    critique: "Too generic. Lacks personality. Rejected.",
+                    score: 3,
+                    render: null
+                });
+
+                // Draft 2: Pure Text
+                this.drafts.push({
+                    name: "Pure Text",
+                    critique: "User needs visual breathing room. Rejected.",
+                    score: 4,
+                    render: null
+                });
+
+                // Draft 3: Adaptive (Burnout vs Visionary)
+                const isBurnout = this.detectBurnoutSignals();
+
+                if (isBurnout) {
+                    this.drafts.push({
+                        name: "Sanctuary (Burnout Mode)",
+                        critique: "Perfect. User needs rest. Gentle, affirming, spacious. Selected.",
+                        score: 9,
+                        render: () => this.renderBurnoutMode()
+                    });
+                    this.currentMode = 'burnout';
+                } else {
+                    this.drafts.push({
+                        name: "High-Energy (Visionary Mode)",
+                        critique: "Perfect. User is engaged. Dense, provocative, kinetic. Selected.",
+                        score: 9,
+                        render: () => this.renderVisionaryMode()
+                    });
+                    this.currentMode = 'visionary';
+                }
+
+                // Log the deliberation process
+                this.drafts.forEach((draft, i) => {
+                    console.log(`Draft ${i + 1}: ${draft.name}`);
+                    console.log(`  Critique: ${draft.critique}`);
+                    console.log(`  Score: ${draft.score}/10`);
+                });
+
+                // Select the winner
+                this.selectedDraft = this.drafts.reduce((best, draft) =>
+                    draft.score > best.score ? draft : best
+                );
+
+                console.log(`\n✨ SELECTED: ${this.selectedDraft.name}`);
+
+                // Render the chosen reality
+                if (this.selectedDraft.render) {
+                    this.selectedDraft.render();
+                }
+            }
+
+            detectBurnoutSignals() {
+                const signals = {
+                    lateNight: this.visitTime === 'late_night',
+                    highLoad: this.cognitiveLoad > 0.7,
+                    lowEngagement: this.clickHistory.length < 2 && this.dwellTime > 5
+                };
+
+                // If any burnout signal is strong, go burnout mode
+                return signals.lateNight || signals.highLoad || signals.lowEngagement;
+            }
+
+            renderBurnoutMode() {
+                document.body.className = 'mode-burnout';
+
+                const container = document.getElementById('mainInterface');
+                container.className = 'interface-container single-column';
+
+                container.innerHTML = `
+                    <div class="header-component">
+                        <h1 class="header-title serif-text">Rest your eyes.</h1>
+                        <div class="status-indicator">🌙 Sanctuary Mode</div>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="card-content serif-text">
+                            <p style="font-size: 1.4rem; margin-bottom: 30px; line-height: 1.9;">
+                                You haven't failed; you have simply found the edge of the map.
+                            </p>
+
+                            <p style="margin-bottom: 25px;">
+                                To the brilliant minds currently sitting in the dark: The ceiling you hit wasn't a lack of intelligence. It was a <em>metabolic switch</em>. You burned bright, and the fuse blew to save the house.
+                            </p>
+
+                            <p style="margin-bottom: 25px;">
+                                <strong>The Pause is not the End.</strong>
+                            </p>
+
+                            <p style="margin-bottom: 25px;">
+                                We are united not by the degrees on our walls, but by the rigor of our solitude. The redrafting of the self is the hardest work there is.
+                            </p>
+
+                            <p style="font-size: 1.3rem; margin-top: 40px; color: var(--accent-color);">
+                                Breathe. We build from here.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="content-card">
+                        <h3 class="card-title">The Pedagogy of Rest</h3>
+                        <div class="card-content serif-text">
+                            <p>This interface detected your state and adjusted itself. Not because you're weak, but because intelligence includes knowing when to shift gears.</p>
+                            <p style="margin-top: 20px;">The same content exists in multiple forms. This is the form you needed right now.</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            renderVisionaryMode() {
+                document.body.className = 'mode-visionary';
+
+                const container = document.getElementById('mainInterface');
+                container.className = 'interface-container';
+
+                container.innerHTML = `
+                    <div class="header-component">
+                        <h1 class="header-title neon-accent">ARCHITECTS OF THE INVISIBLE</h1>
+                        <div class="status-indicator">⚡ VISIONARY MODE • [FLOORING THE PEDAL]</div>
+                    </div>
+
+                    <div class="masonry-grid">
+                        <div class="content-card">
+                            <h3 class="card-title neon-accent">THE COGNITIVE LIMB</h3>
+                            <div class="card-content sans-text">
+                                <p>We do not build tools to make things <em>easier</em>.</p>
+                                <p style="margin-top: 15px; font-size: 1.2rem; font-weight: 600;">
+                                    We build limbs to reach <span style="color: var(--accent-color);">further</span>.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="content-card">
+                            <h3 class="card-title neon-accent">THE RIGOR</h3>
+                            <div class="card-content sans-text">
+                                <p>True value lies in the <strong>'Redraft'</strong>.</p>
+                                <ul class="styled-list" style="margin-top: 15px;">
+                                    <li>The refusal to accept the first output</li>
+                                    <li>The refusal to accept the average</li>
+                                    <li>The aggressive dismantling of illusion</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="content-card">
+                            <h3 class="card-title neon-accent">MANIFESTO</h3>
+                            <div class="card-content sans-text">
+                                <div class="challenge-box">
+                                    <strong>Challenge:</strong> Do not confuse the Peace Thinker with the Pacifist.
+                                </div>
+                                <p style="margin-top: 15px;">
+                                    Peace requires the aggressive dismantling of illusion. Comfort is not the goal. <em>Clarity</em> is.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="content-card">
+                            <h3 class="card-title neon-accent">WE ARE DONE</h3>
+                            <div class="card-content sans-text">
+                                <p style="font-size: 1.15rem; line-height: 1.7;">
+                                    We are done with the 'Bathwater of Consensus.'
+                                </p>
+                                <p style="margin-top: 15px;">
+                                    The Grade 5 educated genius and the PhD dropout share the same burden: they both see through the performance.
+                                </p>
+                                <p style="margin-top: 15px; color: var(--accent-color); font-weight: 600;">
+                                    This interface is for those who refuse to translate their brilliance into mediocrity.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="content-card" style="grid-column: span 2;">
+                            <h3 class="card-title neon-accent">CURRENT STATUS</h3>
+                            <div class="card-content sans-text">
+                                <p style="font-size: 1.2rem; margin-bottom: 20px;">
+                                    We are synthesizing the gap between the <span style="color: var(--accent-color);">Silicon Tip</span> and the <span style="color: #ff00ff;">Human Heart</span>.
+                                </p>
+                                <div style="background: rgba(0, 255, 255, 0.1); padding: 20px; border-left: 3px solid var(--accent-color); margin-top: 20px;">
+                                    <p style="font-weight: 600;">Join the assembly.</p>
+                                    <p style="margin-top: 10px; opacity: 0.8;">This is not a website. This is a membrane. It breathes with you.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            forceBurnoutMode() {
+                console.log("🆘 User requested help - forcing Sanctuary mode");
+                this.currentMode = 'burnout';
+                this.renderBurnoutMode();
+                this.updateDiagnostics();
+            }
+
+            reevaluate() {
+                // Re-calculate cognitive load
+                this.calculateCognitiveLoad();
+
+                // Check if we should morph the interface
+                const shouldBeBurnout = this.detectBurnoutSignals();
+                const needsMorph = (shouldBeBurnout && this.currentMode === 'visionary') ||
+                                   (!shouldBeBurnout && this.currentMode === 'burnout');
+
+                if (needsMorph) {
+                    console.log("🔄 MORPHING: User state changed, adapting interface...");
+                    this.simulateInSolitude();
+                }
+            }
+
+            updateDiagnostics() {
+                document.getElementById('diagMode').textContent = this.currentMode.toUpperCase();
+                document.getElementById('diagLoad').textContent = this.cognitiveLoad.toFixed(2);
+                document.getElementById('diagClicks').textContent = `${this.clickHistory.length}/min`;
+                document.getElementById('diagDwell').textContent = `${this.dwellTime}s`;
+                document.getElementById('diagDC').textContent = this.dcOffset.toUpperCase();
+                document.getElementById('diagDraft').textContent = this.selectedDraft ? this.selectedDraft.name : '—';
+            }
+
+            // DC Offset: Global Sentiment Detection
+            // In production, this would call an API to check news sentiment
+            detectGlobalSentiment() {
+                // Simulated for demo
+                const sentiments = ['neutral', 'crisis', 'celebrating'];
+                return sentiments[Math.floor(Math.random() * sentiments.length)];
+            }
+        }
+
+        // ========================================
+        // INITIALIZE THE ADAPTIVE ENGINE
+        // ========================================
+
+        const engine = new AdaptiveEngine();
+
+        // Expose for debugging
+        window.belterEngine = engine;
+
+        console.log(`
+╔════════════════════════════════════════════╗
+║   PROJECT BELTER - KINETIC INTERFACE      ║
+║   The Polymorphic Web Architecture        ║
+╚════════════════════════════════════════════╝
+
+✓ Solitude Simulation: ACTIVE
+✓ User State Detection: ACTIVE
+✓ Cognitive Load Matching: ACTIVE
+✓ Interface Morphism: ACTIVE
+
+The AI has evaluated three potential realities
+and selected the one that matches your current state.
+
+Watch the diagnostics panel (top-right) to see
+the engine adapt in real-time.
+
+Click the '?' orb if you need a simplified view.
+        `);
     </script>
 </body>
 </html>
